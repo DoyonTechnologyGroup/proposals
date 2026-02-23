@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AAI AI Project Portfolio Dashboard</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --bg: #0f1117;
+    --card: #1a1d27;
+    --card-hover: #222633;
+    --border: #2a2e3d;
+    --text: #e4e6ed;
+    --text-muted: #8b8fa3;
+    --accent: #6366f1;
+    --accent-light: #818cf8;
+    --green: #22c55e;
+    --green-bg: rgba(34,197,94,0.12);
+    --yellow: #eab308;
+    --yellow-bg: rgba(234,179,8,0.12);
+    --red: #ef4444;
+    --red-bg: rgba(239,68,68,0.12);
+    --blue: #3b82f6;
+    --blue-bg: rgba(59,130,246,0.12);
+    --purple: #a855f7;
+    --purple-bg: rgba(168,85,247,0.12);
+    --orange: #f97316;
+    --orange-bg: rgba(249,115,22,0.12);
+  }
+  body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.5; }
+
+  .header { padding: 28px 40px 20px; border-bottom: 1px solid var(--border); }
+  .header h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.3px; }
+  .header p { color: var(--text-muted); font-size: 13px; margin-top: 4px; }
+
+  .nav { display: flex; gap: 4px; padding: 12px 40px; border-bottom: 1px solid var(--border); background: var(--bg); position: sticky; top: 0; z-index: 100; }
+  .nav-btn { padding: 7px 16px; border-radius: 6px; border: none; background: transparent; color: var(--text-muted); font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.15s; }
+  .nav-btn:hover { background: var(--card); color: var(--text); }
+  .nav-btn.active { background: var(--accent); color: #fff; }
+
+  .content { padding: 24px 40px 60px; max-width: 1400px; }
+
+  /* Summary cards row */
+  .summary-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-bottom: 28px; }
+  .summary-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; }
+  .summary-card .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-muted); margin-bottom: 6px; }
+  .summary-card .value { font-size: 26px; font-weight: 700; letter-spacing: -0.5px; }
+  .summary-card .sub { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+
+  /* Tier sections */
+  .tier-header { display: flex; align-items: center; gap: 10px; margin: 28px 0 14px; }
+  .tier-badge { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; padding: 4px 10px; border-radius: 4px; }
+  .tier-badge.foundation { background: var(--purple-bg); color: var(--purple); }
+  .tier-badge.suite { background: var(--blue-bg); color: var(--blue); }
+  .tier-badge.module { background: var(--orange-bg); color: var(--orange); }
+  .tier-header h2 { font-size: 15px; font-weight: 600; }
+  .tier-header .count { color: var(--text-muted); font-size: 13px; }
+
+  /* Project table */
+  .proj-table { width: 100%; border-collapse: collapse; }
+  .proj-table th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-muted); padding: 8px 12px; border-bottom: 1px solid var(--border); font-weight: 500; }
+  .proj-table td { padding: 12px; border-bottom: 1px solid var(--border); font-size: 13px; vertical-align: top; }
+  .proj-table tr { cursor: pointer; transition: background 0.1s; }
+  .proj-table tbody tr:hover { background: var(--card-hover); }
+  .proj-name { font-weight: 600; font-size: 13px; }
+  .confidence-pill { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; }
+  .confidence-pill.high { background: var(--green-bg); color: var(--green); }
+  .confidence-pill.medium { background: var(--yellow-bg); color: var(--yellow); }
+  .confidence-pill.low { background: var(--red-bg); color: var(--red); }
+  .yr1-badge { display: inline-block; padding: 2px 7px; border-radius: 4px; font-size: 10px; font-weight: 600; background: var(--accent); color: #fff; margin-left: 6px; }
+  .cost-range { white-space: nowrap; }
+  .dep-count { color: var(--text-muted); font-size: 12px; }
+
+  /* Detail panel */
+  .detail-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 200; }
+  .detail-overlay.open { display: flex; justify-content: flex-end; }
+  .detail-panel { width: 580px; max-width: 90vw; background: var(--bg); border-left: 1px solid var(--border); overflow-y: auto; padding: 32px; animation: slideIn 0.2s ease; }
+  @keyframes slideIn { from { transform: translateX(40px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+  .detail-panel .close-btn { position: absolute; top: 16px; right: 20px; background: none; border: none; color: var(--text-muted); font-size: 20px; cursor: pointer; }
+  .detail-panel h2 { font-size: 18px; font-weight: 700; margin-bottom: 6px; padding-right: 30px; }
+  .detail-meta { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 20px; }
+  .detail-section { margin-bottom: 20px; }
+  .detail-section h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-muted); margin-bottom: 6px; }
+  .detail-section p { font-size: 13px; line-height: 1.6; color: var(--text); }
+  .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .detail-stat { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 14px; }
+  .detail-stat .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); }
+  .detail-stat .val { font-size: 18px; font-weight: 700; margin-top: 4px; }
+  .dep-list { list-style: none; padding: 0; }
+  .dep-list li { font-size: 13px; padding: 4px 0; color: var(--accent-light); }
+  .dep-list li::before { content: "\2192 "; color: var(--text-muted); }
+
+  /* Matrix view */
+  .matrix-container { margin-top: 16px; }
+  .matrix { display: grid; grid-template-columns: 100px 1fr 1fr 1fr; gap: 2px; }
+  .matrix-cell { background: var(--card); padding: 10px; border-radius: 4px; min-height: 40px; }
+  .matrix-header { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); font-weight: 600; display: flex; align-items: center; justify-content: center; background: transparent; }
+  .matrix-row-label { font-size: 11px; font-weight: 600; color: var(--text-muted); display: flex; align-items: flex-start; padding-top: 8px; background: transparent; text-transform: uppercase; letter-spacing: 0.4px; }
+  .matrix-item { font-size: 12px; padding: 5px 8px; border-radius: 4px; margin-bottom: 4px; cursor: pointer; transition: background 0.1s; border-left: 3px solid transparent; }
+  .matrix-item:hover { background: var(--card-hover); }
+  .matrix-item.foundation { border-left-color: var(--purple); }
+  .matrix-item.suite { border-left-color: var(--blue); }
+  .matrix-item.module { border-left-color: var(--orange); }
+
+  /* Dependency view */
+  .dep-graph { margin-top: 16px; }
+  .dep-node { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 14px 18px; margin-bottom: 8px; }
+  .dep-node h4 { font-size: 13px; font-weight: 600; }
+  .dep-node .enables { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+  .dep-node .enables span { color: var(--accent-light); }
+  .dep-bar { height: 6px; border-radius: 3px; background: var(--border); margin-top: 8px; overflow: hidden; }
+  .dep-bar-fill { height: 100%; border-radius: 3px; }
+
+  /* Year 1 view */
+  .phase-timeline { margin-top: 16px; }
+  .phase-block { border-left: 3px solid var(--accent); padding: 16px 20px; margin-bottom: 16px; background: var(--card); border-radius: 0 8px 8px 0; }
+  .phase-block h3 { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  .phase-block .timing { font-size: 12px; color: var(--accent-light); margin-bottom: 8px; }
+  .phase-block p { font-size: 13px; color: var(--text-muted); }
+  .phase-projects { margin-top: 8px; }
+  .phase-proj { display: inline-block; background: var(--card-hover); border: 1px solid var(--border); padding: 4px 10px; border-radius: 4px; font-size: 12px; margin: 3px 4px 3px 0; cursor: pointer; transition: border-color 0.15s; }
+  .phase-proj:hover { border-color: var(--accent); }
+
+  /* Budget view */
+  .budget-table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+  .budget-table th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-muted); padding: 8px 12px; border-bottom: 1px solid var(--border); font-weight: 500; }
+  .budget-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .budget-table tr:hover { background: var(--card-hover); }
+  .bar-cell { width: 180px; }
+  .cost-bar { height: 16px; border-radius: 3px; position: relative; }
+  .cost-bar-fill { height: 100%; border-radius: 3px; background: var(--accent); opacity: 0.7; }
+
+  .filter-row { display: flex; gap: 6px; margin-bottom: 18px; flex-wrap: wrap; }
+  .filter-btn { padding: 5px 12px; border-radius: 16px; border: 1px solid var(--border); background: transparent; color: var(--text-muted); font-size: 12px; cursor: pointer; transition: all 0.15s; }
+  .filter-btn:hover, .filter-btn.active { border-color: var(--accent); color: var(--accent-light); background: rgba(99,102,241,0.08); }
+
+  .hidden { display: none !important; }
+
+  .view-section { display: none; }
+  .view-section.active { display: block; }
+
+  @media (max-width: 900px) {
+    .summary-row { grid-template-columns: repeat(3, 1fr); }
+    .content { padding: 16px 20px 40px; }
+    .header { padding: 20px; }
+    .nav { padding: 10px 20px; overflow-x: auto; }
+    .detail-panel { width: 100vw; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>AAI AI Project Portfolio</h1>
+  <p>Idea Briefs for Prioritization &mdash; February 2026</p>
+</div>
+
+<div class="nav" id="nav">
+  <button class="nav-btn active" data-view="overview">Overview</button>
+  <button class="nav-btn" data-view="matrix">Risk / Cost Matrix</button>
+  <button class="nav-btn" data-view="dependencies">Dependencies</button>
+  <button class="nav-btn" data-view="year1">Year 1 Plan</button>
+  <button class="nav-btn" data-view="budget">Budget View</button>
+</div>
+
+<div class="content" id="content"></div>
+
+<div class="detail-overlay" id="detailOverlay">
+  <div class="detail-panel" id="detailPanel"></div>
+</div>
+
+<script>
+const PROJECTS = [
+  {
+    name: "Standardized Primary LLM Platform",
+    tier: "foundation",
+    confidence: "high",
+    costLow: 2, costHigh: 10,
+    timeline: "1-3 weeks",
+    monthlyOpsLow: 0, monthlyOpsHigh: 0,
+    users: "IT leadership + all AI project teams",
+    year1: true,
+    phase: 0,
+    depends: [],
+    description: "Select a default LLM platform, define approved alternatives, implement shared integration pattern (wrappers, logging, cost monitoring), and establish exception criteria with lightweight governance.",
+    roi: "Integration hours saved per project x number of projects. One of the more defensible foundation wins if the org commits to shared wrappers and governance.",
+    assumptions: "One default platform covers most use cases. Teams adopt shared wrappers, logging, and cost monitoring."
+  },
+  {
+    name: "Knowledge Corpus & RAG Foundation",
+    tier: "foundation",
+    confidence: "medium",
+    costLow: 15, costHigh: 30,
+    timeline: "4-7 weeks",
+    monthlyOpsLow: 0.5, monthlyOpsHigh: 2,
+    users: "3-5 curators + downstream tool owners",
+    year1: true,
+    phase: 1,
+    depends: [],
+    description: "Central knowledge foundation with separated corpora (internal ops, scientific content, legal/policy) plus ingestion workflows, versioning, access controls, and retrieval APIs used by downstream tools.",
+    roi: "Time saved finding answers + reduced rework across AI projects + risk reduction from governed sources. Enables consistent downstream tools with fewer hallucinations.",
+    assumptions: "Corpus scope and exclusions defined up front. Source documents are accessible and can be normalized."
+  },
+  {
+    name: "Unified Data Layer & Integration",
+    tier: "foundation",
+    confidence: "medium",
+    costLow: 35, costHigh: 60,
+    timeline: "4-7 weeks",
+    monthlyOpsLow: 1, monthlyOpsHigh: 4,
+    users: "5-8 primary IT/data + 20+ secondary business users",
+    year1: false,
+    phase: 1,
+    depends: [],
+    description: "Thin-slice data layer that standardizes core entities/identifiers, ingests key tables from each system on a defined schedule, and exposes stable query interfaces. Start with nightly sync.",
+    roi: "Reporting hours avoided + downstream project enablement. Standalone labor savings modest (100-300 hrs/yr). Primary value is unblocking dependent projects.",
+    assumptions: "Each source system provides stable API or export access. V1 scope is nightly sync and core entities only."
+  },
+  {
+    name: "Unified Conflict-of-Interest Engine",
+    tier: "foundation",
+    confidence: "medium",
+    costLow: 30, costHigh: 50,
+    timeline: "6-8 weeks",
+    monthlyOpsLow: 0.5, monthlyOpsHigh: 1.5,
+    users: "8-12 primary, broader downstream impact",
+    year1: false,
+    depends: [],
+    description: "Central COI service with policy-driven rules that flags potential conflicts based on affiliations, co-authorship networks, and prior disclosures. Explainable rationales, logging, override process.",
+    roi: "Manual COI lookup hours avoided + risk reduction. ~$10K/yr labor. Financial payback primarily through reuse across workflows and reduced disputes.",
+    assumptions: "AAI defines COI rules and lookback windows in formal policy. Publication and affiliation data accessible."
+  },
+  {
+    name: "Membership Profile Hydration",
+    tier: "foundation",
+    confidence: "medium",
+    costLow: 30, costHigh: 50,
+    timeline: "6-8 weeks",
+    monthlyOpsLow: 1, monthlyOpsHigh: 3,
+    users: "Membership and marketing leaders",
+    year1: false,
+    depends: [],
+    description: "Enrichment pipeline that derives attributes from internal signals (attendance, committees, engagement) and optionally supplements with external signals. Writes back to AMS with provenance and confidence scoring.",
+    roi: "Improvements in segmentation completeness + lift in downstream campaign performance. Define ROI through conversion, engagement, retention experiments.",
+    assumptions: "AMS supports schema extension and bulk read-write. External enrichment optional, gated behind legal review."
+  },
+  {
+    name: "Member Retention Analytics Foundation",
+    tier: "foundation",
+    confidence: "medium",
+    costLow: 30, costHigh: 45,
+    timeline: "5-7 weeks",
+    monthlyOpsLow: 1.5, monthlyOpsHigh: 2.1,
+    users: "Executive leadership, membership strategy, board-level",
+    year1: false,
+    depends: ["Unified Data Layer & Integration"],
+    description: "Cohort models and dashboards built on stabilized data with defined retention and churn rules. Includes quarterly reporting and experiment measurement support.",
+    roi: "Retention lift x dues value. One of the most defensible revenue-protection plays if cohort measurement is reliable.",
+    assumptions: "Join dates, renewal history, status changes reliable after AMS stabilization. Career stage derivable."
+  },
+  {
+    name: "Speaker and Expert Finder Database",
+    tier: "foundation",
+    confidence: "low",
+    costLow: 125, costHigh: 200,
+    timeline: "Not specified",
+    monthlyOpsLow: 1, monthlyOpsHigh: 1,
+    users: "Meeting planning, committee chairs, education, partnerships",
+    year1: false,
+    depends: ["Unified Data Layer & Integration", "Membership Profile Hydration"],
+    description: "Searchable expertise index based on publications, presentation history, and service record with explainable ranking and recency weighting.",
+    roi: "Time saved sourcing speakers + improved selection coverage. ROI through reduced sourcing time, increased utilization of new experts.",
+    assumptions: "Publication/presentation data can be matched to member identities with acceptable accuracy. Data licensing costs known."
+  },
+  {
+    name: "Awards Lifecycle Automation Engine",
+    tier: "suite",
+    confidence: "medium",
+    costLow: 30, costHigh: 45,
+    timeline: "6-7 weeks",
+    monthlyOpsLow: 0.5, monthlyOpsHigh: 2.5,
+    users: "20-30 across award cycle",
+    year1: true,
+    phase: 2,
+    depends: ["Unified Data Layer & Integration", "Unified Conflict-of-Interest Engine", "Knowledge Corpus & RAG Foundation"],
+    description: "Orchestrated workflow: standardize intake, rule-based completeness checks, data-assisted fact checks, COI flagging, judge assignment proposals, scoring inconsistency highlights, draft communications. Humans decide.",
+    roi: "9 hrs saved per application x 200-250 apps/yr. Conservative: $54K-$67.5K annual staff time value. Payback ~12-18 months including ops.",
+    assumptions: "13-hour baseline is real and decomposable. Award application data can be structured for rule-based validation."
+  },
+  {
+    name: "Abstract Pipeline Automation",
+    tier: "suite",
+    confidence: "high",
+    costLow: 25, costHigh: 40,
+    timeline: "4-6 weeks",
+    monthlyOpsLow: 0.5, monthlyOpsHigh: 2.5,
+    users: "10-15 primary + ~100 reviewers",
+    year1: true,
+    phase: 2,
+    depends: ["Unified Data Layer & Integration", "Unified Conflict-of-Interest Engine", "Knowledge Corpus & RAG Foundation"],
+    description: "Automated intake/triage: validate fields, flag duplicates, recommend/validate category assignment, flag COI risks pre-assignment, propose reviewer assignments based on capacity and expertise.",
+    roi: "Conservative: 500-733 hrs/yr saved ($22.5K-$33K). If 45 min/abstract: $50.6K-$74.3K/yr. Payback 10-18 months.",
+    assumptions: "Cadmium supports API access or reliable exports. Prior-year abstract data exists for tuning with category labels."
+  },
+  {
+    name: "Travel Award Payment Workflow",
+    tier: "suite",
+    confidence: "medium",
+    costLow: 6, costHigh: 12,
+    timeline: "2-4 weeks",
+    monthlyOpsLow: 0.15, monthlyOpsHigh: 1,
+    users: "3-6 staff",
+    year1: false,
+    depends: ["Unified Data Layer & Integration"],
+    description: "End-to-end workflow: attendance verification, document intake, receipt validation with human review, tax form collection, payment submission to bill.com, missing-item reminders. Auditable status dashboard.",
+    roi: "200 staff hrs/yr at $45/hr = $9K/yr. Best positioned as cycle-time improvement and awardee satisfaction.",
+    assumptions: "Award rules expressible as maintained ruleset. Receipt validation uses human review step in v1."
+  },
+  {
+    name: "Member Services AI Concierge",
+    tier: "suite",
+    confidence: "medium",
+    costLow: 15, costHigh: 25,
+    timeline: "4-6 weeks",
+    monthlyOpsLow: 0.5, monthlyOpsHigh: 2.5,
+    users: "Members as end users, 2-4 staff operators",
+    year1: false,
+    depends: ["Knowledge Corpus & RAG Foundation", "Unified Data Layer & Integration"],
+    description: "Member portal assistant answering routine questions using governed knowledge base with limited read-only system lookups. Confidence thresholds, citations, seamless staff handoff with audit logs.",
+    roi: "Conservative: 1,200 inquiries deflected = 120 hrs/yr = $4.8K/yr. Strongest case is service quality and response-time improvement.",
+    assumptions: "Baseline inquiry volume and handle time measured before final ROI claims. V1 is read-only."
+  },
+  {
+    name: "Hyper-Personalized Email & Newsletters",
+    tier: "suite",
+    confidence: "medium",
+    costLow: 25, costHigh: 45,
+    timeline: "5-7 weeks",
+    monthlyOpsLow: 1, monthlyOpsHigh: 2,
+    users: "Communications and membership marketing",
+    year1: false,
+    depends: ["Membership Profile Hydration", "Member Retention Analytics Foundation"],
+    description: "Segment members by career stage and engagement, generate controlled variants of subject lines and body copy per segment with human approval. Includes measurement and feedback loop.",
+    roi: "Conversion lift x value per conversion. Run controlled pilot on one high-value campaign, measure lift, then scale.",
+    assumptions: "Segmentation signals accurate enough. Email platform supports segmented variants without excessive manual overhead."
+  },
+  {
+    name: "Member Prospecting & Lead Generation",
+    tier: "suite",
+    confidence: "low",
+    costLow: 40, costHigh: 75,
+    timeline: "7-10 weeks",
+    monthlyOpsLow: 1, monthlyOpsHigh: 3,
+    users: "Membership development and outreach",
+    year1: false,
+    depends: ["Membership Profile Hydration", "Member Retention Analytics Foundation"],
+    description: "Lead identification pipeline using permissible public sources and internal targeting criteria, producing scored lead lists and outreach-ready segments with conversion measurement.",
+    roi: "Leads x conversion rate x dues value minus outreach costs. High upside but high risk. Do not assume high conversion without pilot.",
+    assumptions: "External data source terms permit prospecting approach. Conversion rates validated in pilot before scaling."
+  },
+  {
+    name: "Policy & Regulatory Listening Posts",
+    tier: "suite",
+    confidence: "medium",
+    costLow: 50, costHigh: 75,
+    timeline: "7-11 weeks",
+    monthlyOpsLow: 2, monthlyOpsHigh: 3.5,
+    users: "Policy/advocacy team + leadership",
+    year1: false,
+    depends: [],
+    description: "Monitoring across defined sources with deduplication, relevance scoring, daily digest with citations and action prompts. Includes tuning workflow and optional Teams/email delivery.",
+    roi: "600 hrs/yr saved at $55/hr = $33K/yr. Payback often exceeds 24 months unless baseline time cost is very high.",
+    assumptions: "Source access stable and lawful. Dedup and relevance scoring tuned with policy staff feedback."
+  },
+  {
+    name: "Publishing Workflow Accelerators",
+    tier: "suite",
+    confidence: "medium",
+    costLow: 40, costHigh: 65,
+    timeline: "7-10 weeks",
+    monthlyOpsLow: 1, monthlyOpsHigh: 2.5,
+    users: "Journal editors and editorial operations",
+    year1: false,
+    depends: [],
+    description: "Submission support: structured summaries, formatting/readability flags, missing citation/inconsistency highlights, decision-support cues (non-authoritative). Humans make all editorial decisions.",
+    roi: "If 20 min saved per submission x 2,000 submissions: 667 hrs/yr = $33K/yr. If 60 min: $100K/yr.",
+    assumptions: "Submission platform access to manuscript text/metadata permitted and technically feasible."
+  },
+  {
+    name: "Conference Content Repurposing Pipeline",
+    tier: "suite",
+    confidence: "low",
+    costLow: 100, costHigh: 200,
+    timeline: "Not specified",
+    monthlyOpsLow: 3, monthlyOpsHigh: 3,
+    users: "Education/LMS teams + marketing/content",
+    year1: false,
+    depends: ["Release Forms & Consent Automation"],
+    description: "Repurposing workflow using transcripts, structured segmentation, templated transforms into LMS modules, web posts, email blurbs, social excerpts. Gated by consent and editorial review.",
+    roi: "Incremental LMS enrollments and engagement value. Start with pilot to validate quality, time-to-publish, engagement lift.",
+    assumptions: "Consent rates high enough for meaningful scale. Transcription quality acceptable for scientific content."
+  },
+  {
+    name: "Business Development Intelligence Engine",
+    tier: "suite",
+    confidence: "low",
+    costLow: 100, costHigh: 200,
+    timeline: "Not specified",
+    monthlyOpsLow: 2, monthlyOpsHigh: 4,
+    users: "Business development and sponsorship teams",
+    year1: false,
+    depends: ["Unified Data Layer & Integration", "Membership Profile Hydration", "Knowledge Corpus & RAG Foundation"],
+    description: "Prospecting workflow mapping member research signals to sponsor/industry themes, generating evidence-backed opportunity briefs and prioritized prospect lists with human verification.",
+    roi: "Qualified opportunities -> conversion to conversations -> conversion to revenue. High upside, high uncertainty until pilot validates.",
+    assumptions: "Industry data sources accessible within budget. Matching accuracy validated with human review during pilot."
+  },
+  {
+    name: "Semantic Clustering for Block Sessions",
+    tier: "module",
+    confidence: "medium",
+    costLow: 5, costHigh: 15,
+    timeline: "2-3 weeks",
+    monthlyOpsLow: 0.2, monthlyOpsHigh: 1,
+    users: "5-10 during block-building",
+    year1: false,
+    depends: ["Abstract Pipeline Automation", "Knowledge Corpus & RAG Foundation"],
+    description: "Semantic clustering proposing thematic groupings within and across categories with confidence scores and human-editable suggestions. Flags likely thematic collisions.",
+    roi: "200 hrs/yr saved at $50/hr = $10K/yr. Payback 18-24 months on labor, plus program quality value.",
+    assumptions: "Abstract text and category labels available in clean format. Clustering is advisory only."
+  },
+  {
+    name: "Meeting Schedule Optimizer",
+    tier: "module",
+    confidence: "medium",
+    costLow: 15, costHigh: 20,
+    timeline: "3-4 weeks",
+    monthlyOpsLow: 0.2, monthlyOpsHigh: 1.2,
+    users: "3-5 conference ops",
+    year1: false,
+    depends: ["Semantic Clustering for Block Sessions"],
+    description: "Constraint-based scheduler ingesting session metadata, room inventory, time-slot constraints to generate draft schedule and flag violations.",
+    roi: "250 hrs/yr at $48/hr = $12K/yr. Payback 18-24 months. Best as risk reduction and quality improvement.",
+    assumptions: "Room capacities, AV requirements, time-slot inventory accurate and structured."
+  },
+  {
+    name: "Podium/Poster Preference Validator",
+    tier: "module",
+    confidence: "high",
+    costLow: 5, costHigh: 7,
+    timeline: "1-2 weeks",
+    monthlyOpsLow: 0, monthlyOpsHigh: 0.3,
+    users: "2-3 staff",
+    year1: true,
+    depends: ["Abstract Pipeline Automation"],
+    description: "Automated validation comparing author preference to assigned presentation type, blocking downstream invitation generation until mismatches are resolved.",
+    roi: "$560-$1,800/yr labor. Financial payback not primary benefit; operational cleanliness and author satisfaction are.",
+    assumptions: "Preference and assignment data exist as structured fields."
+  },
+  {
+    name: "Submitter Status Portal",
+    tier: "module",
+    confidence: "medium",
+    costLow: 8, costHigh: 10,
+    timeline: "2-3 weeks",
+    monthlyOpsLow: 0.5, monthlyOpsHigh: 1.5,
+    users: "1,500-2,200 submitters + 2-3 staff",
+    year1: false,
+    depends: ["Unified Data Layer & Integration"],
+    description: "Self-service portal showing status progression with email updates on changes. Read-only v1 using authoritative status events from submission system.",
+    roi: "Primarily member experience and reputation play unless inquiry volume or handle time is materially higher.",
+    assumptions: "Status events reliably pulled from Cadmium. Annual inquiry volume measurable."
+  },
+  {
+    name: "Incomplete Submission Auto-Handler",
+    tier: "module",
+    confidence: "medium",
+    costLow: 5, costHigh: 8,
+    timeline: "1-2 weeks",
+    monthlyOpsLow: 0.2, monthlyOpsHigh: 0.5,
+    users: "2-4 staff",
+    year1: true,
+    depends: ["Unified Data Layer & Integration"],
+    description: "Automated validation identifying missing fields and invalid files, sending targeted fix instructions, escalating unresolved cases after defined reminder rounds.",
+    roi: "Quality and deadline-stability improvement. Best positioned unless follow-up volume or handle time is higher than assumed.",
+    assumptions: "Validation rules definable and stable for a cycle."
+  },
+  {
+    name: "Release Forms & Consent Automation",
+    tier: "module",
+    confidence: "medium",
+    costLow: 5, costHigh: 10,
+    timeline: "1-2 weeks",
+    monthlyOpsLow: 0.2, monthlyOpsHigh: 1,
+    users: "3-5 staff",
+    year1: false,
+    depends: ["Unified Data Layer & Integration"],
+    description: "Central consent tracker linked to speaker records with automated reminders, deadlines, and query-able consent status for LMS and comms workflows.",
+    roi: "Reduced delay to publishing and reduced compliance ambiguity, not labor savings.",
+    assumptions: "Consent status exportable from Cadmium or captured via e-sign with audit trail."
+  },
+  {
+    name: "Internal Staff Chat & Analytics Interface",
+    tier: "module",
+    confidence: "medium",
+    costLow: 15, costHigh: 20,
+    timeline: "3-4 weeks",
+    monthlyOpsLow: 1, monthlyOpsHigh: 1.5,
+    users: "20-30 across ops, finance, membership, marketing, leadership",
+    year1: false,
+    depends: ["Unified Data Layer & Integration", "Knowledge Corpus & RAG Foundation"],
+    description: "Conversational interface translating natural language to approved queries with role-based access, confidence thresholds, and escalation for ambiguous requests.",
+    roi: "Analyst hours avoided + faster time to insight. Self-serve top 20-30 recurring questions.",
+    assumptions: "Unified data layer has clear schema and stable identifiers. Role-based access enforced."
+  },
+  {
+    name: "RAG Governance Workflow",
+    tier: "module",
+    confidence: "medium",
+    costLow: 15, costHigh: 35,
+    timeline: "4-6 weeks",
+    monthlyOpsLow: 1, monthlyOpsHigh: 1.5,
+    users: "Content teams, editors, knowledge stewards",
+    year1: false,
+    depends: ["Knowledge Corpus & RAG Foundation"],
+    description: "Source approval workflow with metadata tagging, recency/authority weighting, periodic review cadence, audit logs. Enforces retrieval from approved corpora.",
+    roi: "Incident avoidance + reduced source validation time. Success = fewer unapproved-source uses and fewer manual audits.",
+    assumptions: "AAI assigns governance roles and can meet defined approval SLA."
+  },
+  {
+    name: "Renewal Non-Engagement Targeting",
+    tier: "module",
+    confidence: "medium",
+    costLow: 10, costHigh: 20,
+    timeline: "3-4 weeks",
+    monthlyOpsLow: 1, monthlyOpsHigh: 1.5,
+    users: "Membership ops and member services",
+    year1: false,
+    depends: ["Member Retention Analytics Foundation"],
+    description: "Monitor engagement signals and trigger alternate outreach paths for non-engaged cohorts with measurement and tuning.",
+    roi: "Incremental renewals saved x dues value minus channel costs. Must be validated through pilot.",
+    assumptions: "Member-level engagement tracking reliable and mapped to AMS identities."
+  },
+  {
+    name: "Comment Letter Factory",
+    tier: "module",
+    confidence: "medium",
+    costLow: 20, costHigh: 35,
+    timeline: "4-7 weeks",
+    monthlyOpsLow: 1, monthlyOpsHigh: 1.5,
+    users: "Policy/advocacy team + reviewers/legal",
+    year1: false,
+    depends: ["Policy & Regulatory Listening Posts", "Knowledge Corpus & RAG Foundation"],
+    description: "Draft generation grounded in approved position library with structured review, versioning, and recipient context. Humans approve final letters.",
+    roi: "Hours saved per letter x letters/year. Primarily speed and consistency unless volume is higher than assumed.",
+    assumptions: "Position statements and prior letters digitized and approved for reuse."
+  },
+  {
+    name: "Reviewer Recruitment Expansion",
+    tier: "module",
+    confidence: "medium",
+    costLow: 20, costHigh: 40,
+    timeline: "4-7 weeks",
+    monthlyOpsLow: 1, monthlyOpsHigh: 1.5,
+    users: "Journal editors and peer-review coordinators",
+    year1: false,
+    depends: ["Unified Conflict-of-Interest Engine"],
+    description: "Candidate discovery and ranking using publication data, expertise match, and COI flags. Outreach-ready shortlists with outcome tracking.",
+    roi: "Time-to-secure-reviewers reduction + reduced editor hours searching. Measure baseline and post-launch improvements.",
+    assumptions: "Publication data sources accessible for expertise matching. COI rules available."
+  },
+  {
+    name: "Emerging Trends Radar for Journals",
+    tier: "module",
+    confidence: "low",
+    costLow: 200, costHigh: 250,
+    timeline: "Not specified",
+    monthlyOpsLow: 5, monthlyOpsHigh: 5,
+    users: "Journal leadership and editorial boards",
+    year1: false,
+    depends: ["Knowledge Corpus & RAG Foundation", "Unified Data Layer & Integration"],
+    description: "Trend detection across publications, preprints, and conference signals with dashboards surfacing actionable themes and candidate authors for solicitations.",
+    roi: "Difficult to monetize directly. Measure solicitations executed, submissions in target areas, acceptance-quality uplift. Financial ROI speculative.",
+    assumptions: "Data licensing obtainable within budget. Editorial boards will act on insights."
+  },
+  {
+    name: "Viral Content Detection & Amplification",
+    tier: "module",
+    confidence: "low",
+    costLow: 50, costHigh: 100,
+    timeline: "Not specified",
+    monthlyOpsLow: 4, monthlyOpsHigh: 4,
+    users: "Communications and journal marketing",
+    year1: false,
+    depends: ["Knowledge Corpus & RAG Foundation", "Membership Profile Hydration"],
+    description: "Social monitoring alerting on traction with lightweight response playbook. Optional predictive scoring in later phase.",
+    roi: "Response time, amplification actions, engagement lift. Membership conversion attribution weak until proven.",
+    assumptions: "Social platform access allows monitoring. Comms team has capacity to act quickly."
+  },
+  {
+    name: "Journal-to-Membership Conversion",
+    tier: "module",
+    confidence: "medium",
+    costLow: 45, costHigh: 100,
+    timeline: "Not specified",
+    monthlyOpsLow: 2, monthlyOpsHigh: 2,
+    users: "Membership development + journal operations",
+    year1: false,
+    depends: ["Unified Data Layer & Integration", "Membership Profile Hydration"],
+    description: "Match contributor records to membership data, segment non-members, run targeted campaigns with measurable conversion funnels and suppression logic.",
+    roi: "120 conversions/yr x $280 = $33.6K gross. Payback not achieved on dues alone unless conversions materially higher.",
+    assumptions: "Contributor identities matchable to AMS with confidence scoring. Email consent allows contact."
+  },
+  {
+    name: "Science-to-Lay Translation Assistant",
+    tier: "module",
+    confidence: "medium",
+    costLow: 10, costHigh: 50,
+    timeline: "Not specified",
+    monthlyOpsLow: 1, monthlyOpsHigh: 1,
+    users: "Communications and press teams",
+    year1: false,
+    depends: ["Knowledge Corpus & RAG Foundation"],
+    description: "Draft generation from approved inputs with comms-team scientific review workflow and publishing-ready outputs. Style controls and explicit uncertainty handling.",
+    roi: "Throughput increase + reduced cycle time. ROI = increased publishable pieces/month and reduced time from paper acceptance to comms output.",
+    assumptions: "Human scientific review capacity exists. Inputs available in usable format."
+  },
+  {
+    name: "Volunteer Application Screening & Matching",
+    tier: "module",
+    confidence: "medium",
+    costLow: 45, costHigh: 95,
+    timeline: "Not specified",
+    monthlyOpsLow: 1, monthlyOpsHigh: 1,
+    users: "Volunteer management and committee leadership",
+    year1: false,
+    depends: ["Membership Profile Hydration"],
+    description: "Extract skills/interests from applications, recommend committee matches with rationale, provide staff review tools for final placement.",
+    roi: "Triage hours saved + improved volunteer retention. ROI typically indirect; measure placement fit and retention.",
+    assumptions: "Committee fit criteria defined and maintained. Staff will use recommendations."
+  },
+  {
+    name: "Competitive Pricing & Market Scan Tool",
+    tier: "module",
+    confidence: "low",
+    costLow: 25, costHigh: 50,
+    timeline: "Not specified",
+    monthlyOpsLow: 2, monthlyOpsHigh: 2,
+    users: "Finance, membership strategy, executive leadership",
+    year1: false,
+    depends: [],
+    description: "Quarterly scan of comparable organizations with structured extraction of pricing, discounts, bundling context. Decision-ready report with confidence notes.",
+    roi: "Pricing optimization impact speculative. Measure decisions supported and delta between proposed and realized outcomes.",
+    assumptions: "Peer pricing sufficiently public and comparable. Collection methods respect site terms."
+  }
+];
+
+// Derived stats
+const totalProjects = PROJECTS.length;
+const foundations = PROJECTS.filter(p => p.tier === 'foundation');
+const suites = PROJECTS.filter(p => p.tier === 'suite');
+const modules = PROJECTS.filter(p => p.tier === 'module');
+const highConf = PROJECTS.filter(p => p.confidence === 'high');
+const medConf = PROJECTS.filter(p => p.confidence === 'medium');
+const lowConf = PROJECTS.filter(p => p.confidence === 'low');
+const yr1 = PROJECTS.filter(p => p.year1);
+const totalCostLow = PROJECTS.reduce((s, p) => s + p.costLow, 0);
+const totalCostHigh = PROJECTS.reduce((s, p) => s + p.costHigh, 0);
+const maxCost = Math.max(...PROJECTS.map(p => p.costHigh));
+
+function fmt(n) { return n >= 1000 ? `$${(n/1000).toFixed(1)}M` : `$${n}K`; }
+function fmtRange(l, h) { return `${fmt(l)} - ${fmt(h)}`; }
+
+function tierClass(t) { return t; }
+function tierLabel(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
+
+function openDetail(idx) {
+  const p = PROJECTS[idx];
+  const panel = document.getElementById('detailPanel');
+  panel.innerHTML = `
+    <button class="close-btn" onclick="closeDetail()">&times;</button>
+    <h2>${p.name}</h2>
+    <div class="detail-meta">
+      <span class="tier-badge ${p.tier}">${tierLabel(p.tier)}</span>
+      <span class="confidence-pill ${p.confidence}">${p.confidence}</span>
+      ${p.year1 ? '<span class="yr1-badge">Year 1</span>' : ''}
+    </div>
+    <div class="detail-section">
+      <h3>What It Does</h3>
+      <p>${p.description}</p>
+    </div>
+    <div class="detail-grid">
+      <div class="detail-stat">
+        <div class="label">Build Cost</div>
+        <div class="val">${fmtRange(p.costLow, p.costHigh)}</div>
+      </div>
+      <div class="detail-stat">
+        <div class="label">Monthly Ops</div>
+        <div class="val">${p.monthlyOpsLow === 0 && p.monthlyOpsHigh === 0 ? '$0' : fmtRange(p.monthlyOpsLow, p.monthlyOpsHigh) + '/mo'}</div>
+      </div>
+      <div class="detail-stat">
+        <div class="label">Timeline</div>
+        <div class="val" style="font-size:15px">${p.timeline}</div>
+      </div>
+      <div class="detail-stat">
+        <div class="label">Users</div>
+        <div class="val" style="font-size:13px">${p.users}</div>
+      </div>
+    </div>
+    <div class="detail-section" style="margin-top:20px">
+      <h3>ROI Frame</h3>
+      <p>${p.roi}</p>
+    </div>
+    ${p.depends.length ? `<div class="detail-section">
+      <h3>Dependencies</h3>
+      <ul class="dep-list">${p.depends.map(d => `<li>${d}</li>`).join('')}</ul>
+    </div>` : ''}
+    <div class="detail-section">
+      <h3>Key Assumptions</h3>
+      <p>${p.assumptions}</p>
+    </div>
+  `;
+  document.getElementById('detailOverlay').classList.add('open');
+}
+
+function closeDetail() {
+  document.getElementById('detailOverlay').classList.remove('open');
+}
+
+document.getElementById('detailOverlay').addEventListener('click', function(e) {
+  if (e.target === this) closeDetail();
+});
+
+function renderProjectRows(projects, showTier) {
+  return projects.map(p => {
+    const idx = PROJECTS.indexOf(p);
+    return `<tr onclick="openDetail(${idx})">
+      <td><span class="proj-name">${p.name}</span>${p.year1 ? '<span class="yr1-badge">Yr 1</span>' : ''}</td>
+      ${showTier ? `<td><span class="tier-badge ${p.tier}">${tierLabel(p.tier)}</span></td>` : ''}
+      <td><span class="confidence-pill ${p.confidence}">${p.confidence}</span></td>
+      <td class="cost-range">${fmtRange(p.costLow, p.costHigh)}</td>
+      <td>${p.timeline}</td>
+      <td class="dep-count">${p.depends.length ? p.depends.length + ' project' + (p.depends.length > 1 ? 's' : '') : 'None'}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderTierTable(projects, tier, label) {
+  return `
+    <div class="tier-header">
+      <span class="tier-badge ${tier}">${label}</span>
+      <h2>${label} Projects</h2>
+      <span class="count">${projects.length} projects</span>
+    </div>
+    <table class="proj-table">
+      <thead><tr>
+        <th>Project</th>
+        <th>Confidence</th>
+        <th>Build Cost</th>
+        <th>Timeline</th>
+        <th>Dependencies</th>
+      </tr></thead>
+      <tbody>${renderProjectRows(projects, false)}</tbody>
+    </table>
+  `;
+}
+
+// Views
+function renderOverview() {
+  const yr1CostLow = yr1.reduce((s,p) => s + p.costLow, 0);
+  const yr1CostHigh = yr1.reduce((s,p) => s + p.costHigh, 0);
+  return `
+    <div class="summary-row">
+      <div class="summary-card">
+        <div class="label">Total Projects</div>
+        <div class="value">${totalProjects}</div>
+        <div class="sub">${foundations.length} foundation, ${suites.length} suite, ${modules.length} module</div>
+      </div>
+      <div class="summary-card">
+        <div class="label">Full Portfolio Cost</div>
+        <div class="value">${fmt(totalCostLow)} - ${fmt(totalCostHigh)}</div>
+        <div class="sub">Build cost range across all projects</div>
+      </div>
+      <div class="summary-card">
+        <div class="label">Year 1 Investment</div>
+        <div class="value" style="color:var(--accent-light)">${fmtRange(yr1CostLow, yr1CostHigh)}</div>
+        <div class="sub">${yr1.length} projects recommended</div>
+      </div>
+      <div class="summary-card">
+        <div class="label">Confidence</div>
+        <div class="value"><span style="color:var(--green)">${highConf.length}</span> / <span style="color:var(--yellow)">${medConf.length}</span> / <span style="color:var(--red)">${lowConf.length}</span></div>
+        <div class="sub">High / Medium / Low</div>
+      </div>
+      <div class="summary-card">
+        <div class="label">Gating Projects</div>
+        <div class="value">3</div>
+        <div class="sub">Knowledge Corpus, Data Layer, Profile Hydration</div>
+      </div>
+    </div>
+    ${renderTierTable(foundations, 'foundation', 'Foundation')}
+    ${renderTierTable(suites, 'suite', 'Suite')}
+    ${renderTierTable(modules, 'module', 'Module')}
+  `;
+}
+
+function renderMatrix() {
+  const costBuckets = [
+    { label: '< $20K', test: p => p.costHigh <= 20 },
+    { label: '$20K-$60K', test: p => p.costLow >= 5 && p.costHigh > 20 && p.costHigh <= 75 },
+    { label: '> $75K', test: p => p.costHigh > 75 }
+  ];
+  const confLevels = ['high', 'medium', 'low'];
+
+  let html = `<p style="font-size:13px;color:var(--text-muted);margin-bottom:16px">Projects plotted by confidence level (columns) and cost range (rows). Click any project for details.</p>`;
+  html += `<div class="matrix">`;
+  html += `<div class="matrix-header"></div>`;
+  confLevels.forEach(c => html += `<div class="matrix-header"><span class="confidence-pill ${c}">${c}</span></div>`);
+
+  costBuckets.forEach(bucket => {
+    html += `<div class="matrix-row-label">${bucket.label}</div>`;
+    confLevels.forEach(conf => {
+      const matches = PROJECTS.filter(p => p.confidence === conf && bucket.test(p));
+      html += `<div class="matrix-cell">${matches.map(p => `<div class="matrix-item ${p.tier}" onclick="openDetail(${PROJECTS.indexOf(p)})">${p.name}</div>`).join('')}</div>`;
+    });
+  });
+  html += `</div>`;
+  return html;
+}
+
+function renderDependencies() {
+  // Count how many projects each one enables
+  const enables = {};
+  PROJECTS.forEach(p => {
+    p.depends.forEach(d => {
+      if (!enables[d]) enables[d] = [];
+      enables[d].push(p.name);
+    });
+  });
+  const sorted = Object.entries(enables).sort((a, b) => b[1].length - a[1].length);
+  const maxE = sorted.length ? sorted[0][1].length : 1;
+
+  let html = `<p style="font-size:13px;color:var(--text-muted);margin-bottom:16px">Projects ranked by how many downstream projects they gate. Build these first to maximize portfolio throughput.</p>`;
+  sorted.forEach(([name, deps]) => {
+    const proj = PROJECTS.find(p => p.name === name);
+    const pct = (deps.length / maxE) * 100;
+    const color = deps.length >= 6 ? 'var(--purple)' : deps.length >= 3 ? 'var(--blue)' : 'var(--accent)';
+    html += `<div class="dep-node" ${proj ? `onclick="openDetail(${PROJECTS.indexOf(proj)})" style="cursor:pointer"` : ''}>
+      <h4>${name} <span style="color:${color};font-size:12px;font-weight:400">&mdash; enables ${deps.length} project${deps.length > 1 ? 's' : ''}</span></h4>
+      <div class="enables">${deps.map(d => `<span>${d}</span>`).join(', ')}</div>
+      <div class="dep-bar"><div class="dep-bar-fill" style="width:${pct}%;background:${color}"></div></div>
+    </div>`;
+  });
+
+  // Standalone projects
+  const standalone = PROJECTS.filter(p => p.depends.length === 0 && !enables[p.name]);
+  if (standalone.length) {
+    html += `<div class="tier-header" style="margin-top:28px"><h2>Standalone Projects</h2><span class="count">No dependencies, not depended upon</span></div>`;
+    standalone.forEach(p => {
+      html += `<div class="dep-node" onclick="openDetail(${PROJECTS.indexOf(p)})" style="cursor:pointer">
+        <h4>${p.name}</h4>
+        <div class="enables" style="font-style:italic">Independent &mdash; can be built at any time</div>
+      </div>`;
+    });
+  }
+  return html;
+}
+
+function renderYear1() {
+  const phases = [
+    { name: 'Phase 0: Governance Foundation', timing: 'Weeks 1-3', desc: 'Standardize the primary LLM platform and integration pattern so every downstream tool shares the same guardrails.', projects: PROJECTS.filter(p => p.phase === 0) },
+    { name: 'Phase 1: Enabling Foundation', timing: 'Weeks 4-10', desc: 'Build one enabling foundation (Knowledge Corpus or Data Layer) based on which flagship you choose.', projects: PROJECTS.filter(p => p.phase === 1 && p.year1) },
+    { name: 'Phase 2: Flagship Suite', timing: 'Weeks 10-20', desc: 'Deliver one flagship suite (Awards Lifecycle or Abstract Pipeline) with clear, measurable outcomes.', projects: PROJECTS.filter(p => p.phase === 2) },
+    { name: 'Quick Wins', timing: 'Alongside Phase 2', desc: 'One to two low-risk modules that reduce pain immediately and require minimal change management.', projects: PROJECTS.filter(p => p.year1 && p.tier === 'module') }
+  ];
+
+  const yr1CostLow = yr1.reduce((s,p) => s + p.costLow, 0);
+  const yr1CostHigh = yr1.reduce((s,p) => s + p.costHigh, 0);
+
+  let html = `
+    <div class="summary-row" style="grid-template-columns: repeat(3, 1fr); margin-bottom: 24px;">
+      <div class="summary-card">
+        <div class="label">Year 1 Build Budget</div>
+        <div class="value" style="color:var(--accent-light)">${fmtRange(yr1CostLow, yr1CostHigh)}</div>
+        <div class="sub">${yr1.length} projects in scope</div>
+      </div>
+      <div class="summary-card">
+        <div class="label">Timeline</div>
+        <div class="value">~20 weeks</div>
+        <div class="sub">3 phases + parallel quick wins</div>
+      </div>
+      <div class="summary-card">
+        <div class="label">Confidence Mix</div>
+        <div class="value"><span style="color:var(--green)">${yr1.filter(p=>p.confidence==='high').length} High</span> / <span style="color:var(--yellow)">${yr1.filter(p=>p.confidence==='medium').length} Med</span></div>
+        <div class="sub">No low-confidence projects in Year 1</div>
+      </div>
+    </div>
+    <div class="phase-timeline">
+  `;
+
+  phases.forEach(ph => {
+    html += `<div class="phase-block">
+      <h3>${ph.name}</h3>
+      <div class="timing">${ph.timing}</div>
+      <p>${ph.desc}</p>
+      <div class="phase-projects">${ph.projects.map(p => `<span class="phase-proj" onclick="openDetail(${PROJECTS.indexOf(p)})">${p.name} <span style="color:var(--text-muted)">${fmtRange(p.costLow, p.costHigh)}</span></span>`).join('')}</div>
+    </div>`;
+  });
+
+  html += `</div>
+    <div style="margin-top:24px;padding:16px 20px;background:var(--card);border:1px solid var(--border);border-radius:8px">
+      <h3 style="font-size:13px;font-weight:600;margin-bottom:8px">Baseline Metrics to Capture Before Building</h3>
+      <p style="font-size:12px;color:var(--text-muted);line-height:1.6">Annual volume (submissions, applications, tickets, letters) and peak-week volume. Average handling time per unit by role. Error/rework rate. Cycle time from start to decision or payment. Top 10 question types driving most time and frustration.</p>
+    </div>`;
+  return html;
+}
+
+function renderBudget() {
+  const sorted = [...PROJECTS].sort((a, b) => b.costHigh - a.costHigh);
+  let html = `
+    <div class="filter-row" id="budgetFilters">
+      <button class="filter-btn active" data-filter="all">All</button>
+      <button class="filter-btn" data-filter="foundation">Foundation</button>
+      <button class="filter-btn" data-filter="suite">Suite</button>
+      <button class="filter-btn" data-filter="module">Module</button>
+      <button class="filter-btn" data-filter="year1">Year 1 Only</button>
+    </div>
+    <table class="budget-table" id="budgetTable">
+      <thead><tr>
+        <th>Project</th>
+        <th>Tier</th>
+        <th>Build Cost</th>
+        <th style="width:200px">Relative Scale</th>
+        <th>Monthly Ops</th>
+        <th>Year 1 Cost</th>
+      </tr></thead>
+      <tbody>
+  `;
+
+  sorted.forEach(p => {
+    const idx = PROJECTS.indexOf(p);
+    const pct = (p.costHigh / maxCost) * 100;
+    const yr1Cost = p.costHigh + (p.monthlyOpsHigh * 12);
+    html += `<tr data-tier="${p.tier}" data-yr1="${p.year1}" onclick="openDetail(${idx})" style="cursor:pointer">
+      <td><span class="proj-name">${p.name}</span></td>
+      <td><span class="tier-badge ${p.tier}">${tierLabel(p.tier)}</span></td>
+      <td class="cost-range">${fmtRange(p.costLow, p.costHigh)}</td>
+      <td class="bar-cell"><div class="cost-bar"><div class="cost-bar-fill" style="width:${pct}%"></div></div></td>
+      <td>${p.monthlyOpsLow === 0 && p.monthlyOpsHigh === 0 ? '$0' : fmtRange(p.monthlyOpsLow, p.monthlyOpsHigh) + '/mo'}</td>
+      <td>${fmt(yr1Cost)}</td>
+    </tr>`;
+  });
+  html += `</tbody></table>`;
+  return html;
+}
+
+// Navigation
+let currentView = 'overview';
+function switchView(view) {
+  currentView = view;
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+  const content = document.getElementById('content');
+  switch(view) {
+    case 'overview': content.innerHTML = renderOverview(); break;
+    case 'matrix': content.innerHTML = renderMatrix(); break;
+    case 'dependencies': content.innerHTML = renderDependencies(); break;
+    case 'year1': content.innerHTML = renderYear1(); break;
+    case 'budget': content.innerHTML = renderBudget(); initBudgetFilters(); break;
+  }
+}
+
+function initBudgetFilters() {
+  document.getElementById('budgetFilters')?.addEventListener('click', function(e) {
+    if (!e.target.classList.contains('filter-btn')) return;
+    this.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    e.target.classList.add('active');
+    const filter = e.target.dataset.filter;
+    document.querySelectorAll('#budgetTable tbody tr').forEach(row => {
+      if (filter === 'all') { row.style.display = ''; return; }
+      if (filter === 'year1') { row.style.display = row.dataset.yr1 === 'true' ? '' : 'none'; return; }
+      row.style.display = row.dataset.tier === filter ? '' : 'none';
+    });
+  });
+}
+
+document.getElementById('nav').addEventListener('click', function(e) {
+  if (e.target.classList.contains('nav-btn')) switchView(e.target.dataset.view);
+});
+
+document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeDetail(); });
+
+// Init
+switchView('overview');
+</script>
+</body>
+</html>
